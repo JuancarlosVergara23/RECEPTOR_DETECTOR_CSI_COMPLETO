@@ -1,0 +1,7 @@
+﻿modelo;conjunto;exactitud;exactitud_balanceada;f1_ocupado;exactitud_bal_suavizada;peor_sesion;memoria_bytes;ops_por_decision;detalle;hiperparametros
+svm_lineal;validacion;0.9538;0.9543;0.9568;0.9626;0.6059;292;72;escalado + producto escalar;{'clf__C': 1.0}
+svm_lineal;test;0.9609;0.9595;0.9643;0.9793;0.8644;292;72;escalado + producto escalar;{'clf__C': 1.0}
+random_forest;validacion;0.9491;0.9491;0.9526;0.9569;0.4195;208820;720;60 árboles, 20882 nodos;{'max_depth': 12, 'n_estimators': 60}
+random_forest;test;0.9502;0.9480;0.9548;0.9639;0.8432;208820;720;60 árboles, 20882 nodos;{'max_depth': 12, 'n_estimators': 60}
+knn;validacion;0.8658;0.8679;0.8712;0.8865;0.4420;992793;245592;10233 ventanas guardadas, k=21;{'clf__n_neighbors': 21}
+knn;test;0.8364;0.8336;0.8514;0.8544;0.6737;992793;245592;10233 ventanas guardadas, k=21;{'clf__n_neighbors': 21}

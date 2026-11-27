@@ -1,0 +1,7 @@
+﻿modelo;conjunto;exactitud;exactitud_balanceada;f1_ocupado;exactitud_bal_suavizada;peor_sesion;memoria_bytes;ops_por_decision;detalle;hiperparametros
+svm_lineal;validacion;0.9535;0.9540;0.9565;0.9621;0.6059;292;72;escalado + producto escalar;
+svm_lineal;test;0.9609;0.9595;0.9643;0.9793;0.8644;292;72;escalado + producto escalar;
+random_forest;validacion;0.9439;0.9443;0.9475;0.9518;0.4110;59820;240;30 árboles, 5982 nodos;
+random_forest;test;0.9502;0.9480;0.9548;0.9648;0.8390;59820;240;30 árboles, 5982 nodos;
+knn;validacion;0.8521;0.8543;0.8578;0.8787;0.4420;992793;245592;10233 ventanas guardadas, k=5;
+knn;test;0.8257;0.8228;0.8417;0.8643;0.6864;992793;245592;10233 ventanas guardadas, k=5;

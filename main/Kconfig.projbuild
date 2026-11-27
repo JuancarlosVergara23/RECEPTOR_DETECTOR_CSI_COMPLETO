@@ -1,0 +1,129 @@
+menu "CSI Router Config"
+
+    config CSI_WIFI_SSID
+        string "Wi-Fi SSID (nombre de la red 5 GHz)"
+        default "mi_red_wifi"
+        help
+            Nombre (SSID) de la red del router. El ESP32-C5 se conecta solo en 5 GHz.
+
+    config CSI_WIFI_PASSWORD
+        string "Wi-Fi password"
+        default "mi_password"
+        help
+            Contraseña de la red. Dejar vacío si la red es abierta.
+
+    config CSI_PING_HZ
+        int "Frecuencia de muestreo CSI (pings por segundo al router)"
+        range 1 100
+        default 100
+        help
+            El firmware hace ping al router (gateway) a esta frecuencia. Cada respuesta
+            del router genera un paquete CSI, así que esto fija aprox. las muestras/s.
+
+    config CSI_5G_11AC
+        bool "Habilitar 802.11ac (VHT) en 5 GHz"
+        default n
+        help
+            n: el STA anuncia solo 11a/11n (el router responde en HT, como en 2.4 GHz).
+            y: añade 11ac; el router puede responder con tramas VHT (se activa acquire_csi_vht).
+
+    config CSI_FORCE_LLTF
+        bool "Forzar CSI de L-LTF (alternativa si aparece el bug esp-idf#18493)"
+        default n
+        help
+            Activa acquire_csi_force_lltf. El driver entrega los datos empaquetados en
+            12 bits (2 bytes por valor); el firmware los desempaqueta y sigue imprimiendo
+            enteros [Im,Re], así que csi_tool.py no necesita cambios.
+
+    config CSI_BUGCHECK_WINDOW
+        int "Muestras por ventana del detector de buffer constante"
+        range 10 1000
+        default 100
+        help
+            Cada N muestras se imprime cuántas tenían el buffer CSI idéntico a la
+            anterior (síntoma del bug esp-idf#18493).
+
+    choice CSI_OUTPUT_MODE
+        prompt "Modo de salida"
+        default CSI_OUTPUT_FILTERED_DEBUG
+        help
+            Qué hace el firmware con cada trama CSI. El preprocesamiento (Hampel + Butterworth)
+            se configura en "CSI preprocesamiento".
+
+        config CSI_OUTPUT_RAW
+            bool "RAW: solo CSI_DATA crudo (recolectar dataset)"
+        config CSI_OUTPUT_FILTERED_DEBUG
+            bool "FILTERED_DEBUG: CSI_DATA crudo + CSI_FILT filtrado (validar contra Python)"
+            depends on !CSI_FORCE_LLTF
+        config CSI_OUTPUT_STATE_ONLY
+            bool "STATE_ONLY: sin tráfico por trama, solo estado vacío/ocupado y estadísticas"
+            depends on !CSI_FORCE_LLTF
+    endchoice
+
+    config CSI_CLASSIFIER
+        bool "Clasificador vacío/ocupado (SVM lineal)"
+        depends on !CSI_OUTPUT_RAW && CSI_PREPROC_PCA
+        default y
+        help
+            Clasifica la salida del preprocesamiento cada 0,5 s con el modelo de
+            components/csi_classifier/include/csi_model_params.h (tools/export_model.py)
+            y aplica la histéresis. Requiere la PCA activada, igual que en el entrenamiento.
+
+    config CSI_CLF_PRINT_DECISIONS
+        bool "STATE_ONLY: imprimir cada decisión (línea CLF, 2 por segundo)"
+        depends on CSI_CLASSIFIER && CSI_OUTPUT_STATE_ONLY
+        default y
+        help
+            Imprime "CLF,<seq>,<puntuación>,<decisión cruda>,<estado>". Si se desactiva,
+            solo se anuncian los cambios de estado ("ESTADO: ...") y las estadísticas.
+
+    config CSI_STATS_PERIOD_S
+        int "Periodo del resumen de estadísticas del filtro (s)"
+        depends on !CSI_OUTPUT_RAW
+        range 1 600
+        default 10
+
+    config CSI_FILTER_SEGMENT_OUTPUTS
+        int "FILTERED_DEBUG: salidas por segmento antes de reiniciar el pipeline"
+        depends on CSI_OUTPUT_FILTERED_DEBUG
+        range 50 100000
+        default 1000
+        help
+            Cada N salidas el pipeline se reinicia y se imprime CSI_PP_CFG, para que
+            tools/compare_fw_vs_ref.py pueda validar la captura aunque empiece a mitad.
+
+    menu "Pantalla OLED SSD1306"
+
+        config CSI_OLED_ENABLE
+            bool "Mostrar estado en pantalla OLED 0.96\" SSD1306 (I2C)"
+            default y
+            help
+                Muestra el estado de la habitación (vacío/ocupado) y el enlace con el
+                router (llegada de CSI). Si la pantalla no está conectada solo se avisa
+                por log y la captura sigue funcionando.
+
+        config CSI_OLED_SDA_GPIO
+            int "GPIO SDA"
+            depends on CSI_OLED_ENABLE
+            range 0 28
+            default 23
+            help
+                XIAO ESP32-C5: GPIO23 = pin D4 (SDA).
+
+        config CSI_OLED_SCL_GPIO
+            int "GPIO SCL"
+            depends on CSI_OLED_ENABLE
+            range 0 28
+            default 24
+            help
+                XIAO ESP32-C5: GPIO24 = pin D5 (SCL).
+
+        config CSI_OLED_I2C_HZ
+            int "Frecuencia I2C (Hz)"
+            depends on CSI_OLED_ENABLE
+            range 100000 400000
+            default 400000
+
+    endmenu
+
+endmenu

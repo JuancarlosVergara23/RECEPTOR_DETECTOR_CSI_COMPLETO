@@ -1,0 +1,51 @@
+menu "CSI preprocesamiento"
+
+    config CSI_PREPROC_HAMPEL_W
+        int "Ventana del filtro Hampel (tramas, impar)"
+        range 3 15
+        default 11
+        help
+            Longitud de la ventana por subportadora. Debe ser impar (se verifica al compilar).
+            La salida se retrasa w/2 tramas.
+
+    config CSI_PREPROC_HAMPEL_BETA_X10
+        int "Umbral Hampel beta x10 (30 = 3.0 sigmas)"
+        range 10 100
+        default 30
+        help
+            Una muestra se reemplaza por la mediana local si |x - mediana| > beta * 1.4826 * MAD.
+
+    choice CSI_PREPROC_AMP
+        prompt "Cálculo de amplitud"
+        default CSI_PREPROC_AMP_EXACT
+
+        config CSI_PREPROC_AMP_EXACT
+            bool "sqrt exacta entera, redondeada (Q8)"
+        config CSI_PREPROC_AMP_APPROX
+            bool "alpha-max-beta-min (Q8, error máximo ~4 %)"
+        config CSI_PREPROC_AMP_SQUARED
+            bool "amplitud al cuadrado, sin raíz (Q0)"
+    endchoice
+
+    config CSI_PREPROC_TOPK
+        bool "Usar solo las CSI_PP_K_TOP subportadoras de mayor varianza"
+        default n
+        help
+            n: todas las subportadoras válidas de la máscara (CSI_PP_K_ALL).
+            y: la selección top-k generada por tools/gen_preproc_params.py.
+
+    config CSI_PREPROC_PCA
+        bool "Proyección PCA antes del Butterworth"
+        default n
+        help
+            y = W^T (x - mu) con CSI_PP_PCA_COMPONENTS componentes; el Butterworth filtra
+            esas componentes en vez de las K subportadoras.
+
+    config CSI_PREPROC_SELFTEST
+        bool "Autotest con golden vector al arrancar"
+        default n
+        help
+            Compila el golden vector (tools/gen_golden.py, ~77 KB de flash) y lo pasa por el
+            pipeline al arrancar. Su configuración debe coincidir con la de este menú.
+
+endmenu
